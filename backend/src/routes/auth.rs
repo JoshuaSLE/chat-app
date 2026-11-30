@@ -172,9 +172,9 @@ pub async fn login(
     let row = sqlx::query_as!(
         UserRow,
         r#"
-        SELECT id, username, password_hash FROM users
-        WHERE username = $1
-        "#,
+            SELECT id, username, password_hash FROM users
+            WHERE username = $1
+            "#,
         username
     )
     .fetch_optional(&state.db)
@@ -209,8 +209,9 @@ pub async fn login(
     let token_hash = Sha256::digest(token.as_bytes()).to_vec();
 
     sqlx::query!(
-        "INSERT INTO sessions (token_hash, user_id, expires_at)
-             VALUES ($1, $2, now() + interval '7 days')",
+        r#"INSERT INTO sessions (token_hash, user_id, expires_at)
+            VALUES ($1, $2, now() + interval '7 days')
+             "#,
         token_hash,
         user.id
     )
@@ -221,7 +222,7 @@ pub async fn login(
     let cookie = Cookie::build(("session", token))
         .http_only(true)
         .secure(true)
-        .same_site(SameSite::Lax)
+        .same_site(SameSite::Strict)
         .path("/")
         .max_age(time::Duration::days(7));
 
@@ -232,4 +233,40 @@ pub async fn login(
             username: user.username,
         }),
     ))
+}
+
+/// Logout a user by invalidating their session.
+///
+/// # Arguments
+/// * `State(state): State<AppState>` - The application state.
+/// * `jar: CookieJar` - The cookie jar to use for setting the removal cookie.
+///
+/// # Returns
+/// * Result<(CookieJar, StatusCode), AppError> - A result containing the updated cookie jar and the HTTP status code.
+///
+/// # Errors
+/// * AppError - If there is an error deleting the session from the database.
+pub async fn logout(
+    State(state): State<AppState>,
+    jar: CookieJar,
+) -> Result<(CookieJar, StatusCode), AppError> {
+    if let Some(cookie) = jar.get("session") {
+        let token_hash = Sha256::digest(cookie.value().as_bytes()).to_vec();
+
+        sqlx::query!(
+            r#"
+            DELETE FROM sessions
+            WHERE token_hash = $1
+            "#,
+            token_hash
+        )
+        .execute(&state.db)
+        .await?;
+    }
+
+    let removal_cookie = Cookie::build("session")
+        .path("/")
+        .same_site(SameSite::Strict);
+
+    Ok((jar.remove(removal_cookie), StatusCode::NO_CONTENT))
 }

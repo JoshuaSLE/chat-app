@@ -25,4 +25,5 @@ fn auth_router() -> Router<AppState> {
     Router::new()
         .route("/register", post(auth::register))
         .route("/login", post(auth::login))
+        .route("/logout", get(auth::logout))
 }
