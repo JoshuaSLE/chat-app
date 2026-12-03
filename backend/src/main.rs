@@ -86,8 +86,10 @@ async fn shutdown_signal() {
     let terminate = std::future::pending::<()>();
 
     tokio::select! {
-        _ = ctrl_c => {},
-        _ = terminate => {},
+        _ = ctrl_c => {
+            println!();
+        }
+        _ = terminate => {}
     }
 
     tracing::info!("shutdown signal received");

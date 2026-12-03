@@ -69,4 +69,5 @@ pub struct LoginUser {
 pub struct UserResponse {
     pub id: Uuid,
     pub username: String,
+    pub email: String,
 }

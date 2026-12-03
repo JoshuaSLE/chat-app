@@ -68,23 +68,3 @@ _TBD._
 ### WebSocket (milestone 5)
 
 _TBD: endpoint, handshake, event types (message, typing, presence)._
-
-## Endpoint detail template
-
-Copy per endpoint once implemented:
-
-```text
-### METHOD /api/path
-
-Auth: required | none
-Description: ...
-
-Request:
-  (JSON body / query params)
-
-Response 2xx:
-  (JSON)
-
-Errors:
-  (status: code, when)
-```

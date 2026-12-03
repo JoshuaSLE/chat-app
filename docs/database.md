@@ -36,7 +36,7 @@ CREATE DATABASE chat_app_dev OWNER chat_app_dev;
 
 ## Schema
 
-### users (draft)
+### users
 
 | Column        | Type                 | Notes                       |
 | ------------- | -------------------- | --------------------------- |

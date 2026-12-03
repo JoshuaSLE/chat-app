@@ -166,13 +166,14 @@ pub async fn login(
     struct UserRow {
         id: Uuid,
         username: String,
+        email: String,
         password_hash: String,
     }
 
     let row = sqlx::query_as!(
         UserRow,
         r#"
-            SELECT id, username, password_hash FROM users
+            SELECT id, username, email, password_hash FROM users
             WHERE username = $1
             "#,
         username
@@ -231,6 +232,7 @@ pub async fn login(
         Json(UserResponse {
             id: user.id,
             username: user.username,
+            email: user.email,
         }),
     ))
 }
@@ -269,4 +271,42 @@ pub async fn logout(
         .same_site(SameSite::Strict);
 
     Ok((jar.remove(removal_cookie), StatusCode::NO_CONTENT))
+}
+
+/// Me API endpoint to retrieve the current user's information.
+///
+/// # Arguments
+/// * `State(state): State<AppState>` - The application state.
+/// * `jar: CookieJar` - The cookie jar containing the session cookie.
+///
+/// # Returns
+/// * Result<Json<UserResponse>, StatusCode> - A JSON response containing the user's information or an error status code.
+///
+/// # Errors
+/// * `StatusCode::UNAUTHORIZED` - If the session cookie is missing or invalid.
+/// * `StatusCode::INTERNAL_SERVER_ERROR` - If there is an error executing the SQL query.
+pub async fn me(
+    State(state): State<AppState>,
+    jar: CookieJar,
+) -> Result<Json<UserResponse>, StatusCode> {
+    let Some(cookie) = jar.get("session") else {
+        return Err(StatusCode::UNAUTHORIZED);
+    };
+    let token_hash = Sha256::digest(cookie.value().as_bytes()).to_vec();
+
+    let row = sqlx::query_as!(
+        UserResponse,
+        r#"
+        SELECT u.id, u.username, u.email
+        FROM sessions s
+        JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = $1 AND s.expires_at > now()
+        "#,
+        token_hash
+    )
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    row.map(Json).ok_or(StatusCode::UNAUTHORIZED)
 }
