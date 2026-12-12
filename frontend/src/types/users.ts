@@ -1,17 +1,17 @@
 export type RegisterUser = {
-  username: string;
-  email: string;
-  password: string;
-  invite_code: string;
+  readonly username: string;
+  readonly email: string;
+  readonly password: string;
+  readonly invite_code: string;
 };
 
 export type LoginUser = {
-  username: string;
-  password: string;
+  readonly username: string;
+  readonly password: string;
 };
 
-export type LoginUserResponse = {
-  id: number;
-  username: string;
-  email: string;
+export type UserResponse = {
+  readonly id: number;
+  readonly username: string;
+  readonly email: string;
 };

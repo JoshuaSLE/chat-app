@@ -33,7 +33,7 @@ A self-hosted, full-stack messaging application for direct and group communicati
 .
 ├── backend/       # Rust API, database migrations, and business logic
 ├── frontend/      # React, TypeScript, and Vite client application
-├── deploy/        # Container configuration and deployment manifests
+├── docker/        # Container configuration and deployment manifests
 ├── docs/          # Architecture, database, security, and API documentation
 ├── LICENSE
 └── README.md
